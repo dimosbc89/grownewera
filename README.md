@@ -78,6 +78,13 @@ The first one is `/creators/` (`content/creators.md`). Its sign-up form is not c
 groups, labels, chips and channel rows are defined in `lib/creators.mjs` (`GROUPS`, `CHANNELS`;
 the `name` keys are what arrives in the email or at `formEndpoint`), while the consent text, the
 button and the messages come from the page's `## Φόρμα creators` section.
+`/dorean-audit/` (`content/dorean-audit.md`) is the free Google & AI audit page the Instagram
+reel sends people to. Any section with a `**Φόρμα:** audit` line renders the audit form
+(`auditForm()` in `lib/layout.mjs`: five fields, consent, hidden `source`, `page` and `utm_*`
+fields) with the contact form's handler (`src/js/form.js`); its bold lines set the consent text,
+the button, the success / error messages and the mail subject (`Θέμα email`). The page's
+buttons stay on the page (`#audit-form`, "Τι ελέγχουμε"). A literal `|` in a table cell is
+written `\|`.
 
 ### Landing pages kept exactly as designed (`content/landings/*.html`)
 
@@ -133,8 +140,10 @@ The page is `lang="el"`, so uppercase headings drop their accents correctly.
 * Replace the three demo case studies (`/erga/demo-…/`). They are `noindex` and left out of the sitemap until then.
 * Have a lawyer review the three legal pages.
 * Set `formEndpoint` in `lib/site.mjs` (Formspree, Netlify Forms or your own API). Without it the
-  forms (contact and creators) open the visitor's email app with the message pre-filled (also
-  without JavaScript: the form's action is then a `mailto:` URL). For `/creators/` treat the
+  forms (contact, creators and the free audit) open the visitor's email app with the message
+  pre-filled (also without JavaScript: the form's action is then a `mailto:` URL). The audit
+  form's success message («Το λάβαμε!…») and its GA4 `generate_lead` / Meta Pixel `Lead` events
+  need the endpoint: with the email app nothing is known to have been sent, so neither is shown. For `/creators/` treat the
   endpoint as required: a filled profile is far longer than a `mailto:` URL can safely carry
   (older Windows mail handlers cut the body around 2,000 characters), so until then the page
   sends the email app a capped body and shows the full profile in a copy box under the button.
@@ -150,7 +159,8 @@ The page is `lang="el"`, so uppercase headings drop their accents correctly.
 ## Layout of the repo
 
 ```
-content/        site-copy.docx (source), copy.json (extracted), creators.md (the creators page)
+content/        site-copy.docx (source), copy.json (extracted), creators.md (the creators page),
+                dorean-audit.md (the free audit page)
 lib/            site.mjs (settings, nav, 3D scene per page), content.mjs (doc -> pages),
                 markdown.mjs (content/*.md -> doc blocks), creators.mjs (creator form fields),
                 render.mjs (sections), layout.mjs (shell), illustrations.mjs (SVG art)
