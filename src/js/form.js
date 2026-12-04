@@ -162,6 +162,10 @@ export function initForm(form) {
     }
     clearStatus();
     fillTracking(form);
+    // Formspree's notification subject (_subject): the same "<stem> – <name>" as the mail fallback.
+    const subj = form.querySelector('input[name="_subject"]');
+    const name = form.elements.namedItem('name')?.value.trim();
+    if (subj) subj.value = `${form.dataset.subject || 'Αίτημα προσφοράς'}${name ? ` – ${name}` : ''}`;
     const data = new FormData(form);
     if (data.get('_gotcha')) return;
     const action = form.getAttribute('action') || '';
