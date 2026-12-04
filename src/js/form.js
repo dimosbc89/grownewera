@@ -1,6 +1,8 @@
-// Contact form: client-side validation, then POST to SITE.formEndpoint (build-time `action`).
-// Without an endpoint the markup's action is a mailto: URL (so the form still works without JS);
-// here the visitor's email app opens with the message pre-filled, so no lead is lost.
+// Contact form and the free audit form (/dorean-audit/): client-side validation, then POST to
+// SITE.formEndpoint (build-time `action`). Without an endpoint the markup's action is a mailto: URL
+// (so the form still works without JS); here the visitor's email app opens with the message
+// pre-filled, so no lead is lost. The audit form also carries hidden page/UTM fields, its own mail
+// subject (data-subject) and, on a confirmed submission, the GA4 / Pixel lead events (data-lead).
 // Errors: each invalid field gets an inline message (aria-describedby, text from the form's
 // data-err-* attributes) and stays red until it is valid; the status line under the button sums up
 // and clears itself once everything is fixed. The helpers (statusLine, marker, showProblem) are
@@ -66,8 +68,55 @@ export function showProblem(first) {
   }
 }
 
+// Hidden tracking fields (the free audit form): the page path, and the visit's UTM parameters
+// ([data-utm]). They are read from the address the visitor landed on and kept for the session,
+// so a visitor who arrives from the Instagram link, reads another page and comes back still
+// carries them.
+const UTM_KEY = 'grow-utm';
+function fillTracking(form) {
+  const page = form.querySelector('input[type="hidden"][name="page"]');
+  if (page) page.value = location.pathname;
+  const fields = [...form.querySelectorAll('input[data-utm]')];
+  if (!fields.length) return;
+  const params = new URLSearchParams(location.search);
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(UTM_KEY) || '{}'); } catch {}
+  const fresh = Object.fromEntries(fields.map((f) => [f.name, params.get(f.name) || '']).filter(([, v]) => v));
+  if (Object.keys(fresh).length) {
+    saved = fresh;
+    try { sessionStorage.setItem(UTM_KEY, JSON.stringify(saved)); } catch {}
+  }
+  for (const f of fields) f.value = saved[f.name] || '';
+}
+
+// A confirmed submission of a form with data-lead: GA4 generate_lead and Meta Pixel Lead, each
+// only if it is loaded (GA4 after the visitor allows statistics cookies; the Pixel is not
+// installed on this site today). Sent only when the endpoint confirms the request, never for
+// the email-app fallback, where nothing is known to have been sent.
+function trackLead(form, data) {
+  const params = { form_id: form.dataset.lead };
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) if (data.get(k)) params[k] = data.get(k);
+  try { window.gtag?.('event', 'generate_lead', params); } catch {}
+  try { window.fbq?.('track', 'Lead', { content_name: form.dataset.lead }); } catch {}
+}
+
+// Mail body for the email-app fallback. Forms whose controls carry data-label (the audit form)
+// list every labelled field, hidden ones included; the contact form keeps its own layout.
+function mailBody(form, data) {
+  const labelled = [...form.querySelectorAll('[data-label]')];
+  if (labelled.length) {
+    return labelled.map((el) => `${el.dataset.label}: ${(data.get(el.name) || '').toString().trim() || '-'}`).join('\n');
+  }
+  const services = data.getAll('service').join(', ');
+  return [
+    `Όνομα: ${data.get('name')}`, `Τηλέφωνο: ${data.get('phone')}`, `Email: ${data.get('email')}`,
+    `Υπηρεσία: ${services || '-'}`, '', data.get('message'),
+  ].join('\n');
+}
+
 export function initForm(form) {
   if (!form) return;
+  fillTracking(form);
   form.noValidate = true; // our own messages replace the browser's bubbles (set here, so no-JS keeps native checks)
   const { say, clearStatus } = statusLine(form);
   const { mark } = marker(form);
@@ -112,18 +161,15 @@ export function initForm(form) {
       return;
     }
     clearStatus();
+    fillTracking(form);
     const data = new FormData(form);
     if (data.get('_gotcha')) return;
-    const services = data.getAll('service').join(', ');
     const action = form.getAttribute('action') || '';
     const endpoint = /^https?:|^\//.test(action) ? action : '';
 
     if (!endpoint) {
-      const body = [
-        `Όνομα: ${data.get('name')}`, `Τηλέφωνο: ${data.get('phone')}`, `Email: ${data.get('email')}`,
-        `Υπηρεσία: ${services || '-'}`, '', data.get('message'),
-      ].join('\n');
-      location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent('Αίτημα προσφοράς – ' + data.get('name'))}&body=${encodeURIComponent(body)}`;
+      const subject = `${form.dataset.subject || 'Αίτημα προσφοράς'} – ${data.get('name')}`;
+      location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody(form, data))}`;
       // We can't know whether the email app opened, so don't claim the message was sent.
       say(`Ανοίγει το email σας με το μήνυμα έτοιμο. Αν δεν άνοιξε, γράψτε μας στο ${form.dataset.mailto} ή καλέστε στο 210 9713335.`, true);
       return;
@@ -133,7 +179,9 @@ export function initForm(form) {
     try {
       const res = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error(res.status);
+      if (form.dataset.lead) trackLead(form, data);
       form.reset();
+      fillTracking(form);
       say(form.dataset.success, true);
     } catch {
       say(form.dataset.error, false);

@@ -369,6 +369,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .form__status:empty { display: none; }
 .form__status.is-ok { color: var(--lime); }
 .form__status.is-err { color: var(--red); }
+/* Contact page: the small way into the free audit, between the intro and the form. */
+.form-alt { margin-top: 24px; font-size: 0.95rem; color: var(--grey); }
+.form-alt + .form { margin-top: 24px; }
+/* The audit form sits straight after the hero: a little less air above it. */
+.sec--audit .form { margin-top: 28px; }
 .form.is-sending button[type='submit'] { opacity: 0.6; pointer-events: none; }
 @media (max-width: 640px) { .form__grid { grid-template-columns: 1fr; } }
 
@@ -509,6 +514,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .ill .i-h { font-family: var(--font-display); font-weight: 700; font-size: 16px; fill: var(--white); letter-spacing: -0.01em; }
 .ill .i-h--s { font-size: 13px; }
 .ill .i-h--xs { font-size: 11px; }
+.ill .i-h.i-ink { fill: #000; }
 .ill .i-val, .ill .i-big, .ill .i-num { font-family: var(--font-display); font-weight: 700; fill: var(--white); letter-spacing: -0.02em; }
 .ill .i-val { font-size: 20px; }
 .ill .i-val--s { font-size: 15px; fill: #000; }

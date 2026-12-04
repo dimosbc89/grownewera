@@ -19,7 +19,7 @@ removing a hook is a breaking change: update this file and every consumer in the
 src/js/main.js              boot only: initMotion(), initThree(), initForm() / initCreatorsForm(), initCookies()
 src/js/landing.js           boot for landing pages (content/landings/*.html): the motion modules below without the
                             site shell (no header, hero, pins, WebGL), anchors, the design's demo form, consent + GA
-src/js/form.js              contact form; shared helpers (statusLine, marker, showProblem)
+src/js/form.js              contact form and the audit form; shared helpers (statusLine, marker, showProblem)
 src/js/creators-form.js     creator sign-up form ([data-form="creators"]): chip groups, channel rows, mail body
 src/js/motion/index.js      initMotion(): runs every motion module in order (two phases), returns { lenis, scrollTo }
 src/js/motion/util.js       shared flags (motion, finePointer) and DOM helpers ($, $$, headerH, pad, clamp)
@@ -217,7 +217,7 @@ work before `grow:hero-in`.
 | --- | --- |
 | `growth` | home, and any page not listed below |
 | `ads` | Google Ads, Facebook & Instagram ads, TikTok ads, ChatGPT ads |
-| `seo` | Προώθηση ιστοσελίδων (SEO), Content marketing |
+| `seo` | Προώθηση ιστοσελίδων (SEO), Content marketing, Δωρεάν audit |
 | `build` | Κατασκευή ιστοσελίδων, Κατασκευή eshop |
 | `social` | Διαχείριση social media, Influencer marketing, Για creators |
 | `booth` | Εκθεσιακά περίπτερα |
@@ -240,6 +240,15 @@ three/story.js must accept every set (falling back to `growth` for one it does n
   (`aria-describedby`) and stays red until it is valid; the status line clears once all are.
 * Creators form (`/creators/`, `form#creators-form[data-form="creators"]`, lib/layout.mjs
   `creatorsForm()`, fields from lib/creators.mjs): the same contract, run by creators-form.js.
+* Audit form (`/dorean-audit/`, `form#audit-form[data-form="audit"]`, lib/layout.mjs
+  `auditForm()`, rendered for a section with a `Φόρμα: audit` line): the contact form's contract
+  and handler (form.js). Controls with `data-label` make the mail body (hidden ones included);
+  `data-subject` is the mail subject stem; `input[type=hidden][name=page]` gets the path and
+  `input[data-utm]` the visit's `utm_*` parameters (kept in sessionStorage `grow-utm` for the
+  session); `data-lead` names the form in the GA4 `generate_lead` / Meta Pixel `Lead` events,
+  sent only when the endpoint confirms the request (`window.gtag` / `window.fbq`, if loaded).
+  A form section placed before the first plain section passes the intro treatment (scrubbed
+  lead + illustration) to the next section (build.mjs `ctx.introAt`).
   Extra hooks: `.fgroup[data-group="01"][data-label]` per numbered group (`[data-form-step]` in
   the section's sticky heading (`.sec-head > .form-step`, render.mjs) shows the current one on
   desktop; it is looked up from the form's `.sec`); `fieldset[data-chips][data-label]` chip
@@ -262,7 +271,8 @@ three/story.js must accept every set (falling back to `growth` for one it does n
 * Result cards keep the `[DEMO n]` marker visible (in their tag) while `SITE.showDrafts` is on.
 
 * Page kinds (build.mjs `KIND`): `home services service solution works case company team contact
-  blog creators legal` (+ `404`). `creators` is `/creators/` (content/creators.md): hero data
+  blog creators audit legal` (+ `404`). `audit` is `/dorean-audit/`: hero data cells `Cost` /
+  `Output`, buttons that stay on the page, a `Service` entry with a free `Offer` in the JSON-LD. `creators` is `/creators/` (content/creators.md): hero data
   cells `Reply` / `Cost`, buttons that stay on the page (`#creators-form`, the steps section's
   `#sN` via render.mjs `sectionAnchor()`; the CTA's "Γράψτε μας" is a `mailto:` with a ✉ icon),
   a footer-only page (not in the header nav or `#mnav`),

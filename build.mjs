@@ -13,7 +13,7 @@ import { parseMarkdown } from './lib/markdown.mjs';
 import { loadPosts } from './lib/posts.mjs';
 import { SITE, ARTS, SCENES } from './lib/site.mjs';
 import { esc, fmt, flow, section, bgnum } from './lib/render.mjs';
-import { skipLink, header, hero, marquee, ctaBand, footer, cookieBanner, form, creatorsForm, notFound, preloader } from './lib/layout.mjs';
+import { skipLink, header, hero, marquee, ctaBand, footer, cookieBanner, form, creatorsForm, auditForm, notFound, preloader } from './lib/layout.mjs';
 
 const argv = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -68,6 +68,7 @@ const KIND = (url) =>
   : url === '/epikoinonia/' ? 'contact'
   : url === '/blog/' ? 'blog'
   : url === '/creators/' ? 'creators'
+  : url === '/dorean-audit/' ? 'audit'
   : url.startsWith('/blog/') ? 'post'
   : 'legal';
 
@@ -99,6 +100,13 @@ function jsonLd(page, faqs) {
   }
   if (page.kind === 'service' && page.meta['Primary term']) {
     graph.push({ '@type': 'Service', name: page.meta['Primary term'], provider: { '@id': org['@id'] }, areaServed: org.areaServed, url: `${SITE.domain}${page.url}` });
+  }
+  // The free audit (/dorean-audit/): the same Service entry, offered at no cost.
+  if (page.kind === 'audit' && page.meta['Primary term']) {
+    graph.push({
+      '@type': 'Service', name: page.meta['Primary term'], provider: { '@id': org['@id'] }, areaServed: org.areaServed, url: `${SITE.domain}${page.url}`,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', url: `${SITE.domain}${page.url}` },
+    });
   }
   if (page.kind === 'post') {
     const url = `${SITE.domain}${page.url}`;
@@ -278,7 +286,15 @@ ${body}
 function renderPage(page, shared, assets) {
   page.kind = KIND(page.url);
   page.art = ARTS[page.url]; // illustration per page: lib/site.mjs
-  const ctx = { url: page.url, kind: page.kind, filters: [], form: (blocks) => form(shared, blocks), creatorsForm: (blocks, labelId) => creatorsForm(shared, blocks, labelId) };
+  const ctx = {
+    url: page.url, kind: page.kind, filters: [],
+    form: (blocks) => form(shared, blocks),
+    creatorsForm: (blocks, labelId) => creatorsForm(shared, blocks, labelId),
+    auditForm: (blocks, labelId) => auditForm(shared, blocks, labelId),
+    // The intro treatment (scrubbed lead + illustration) belongs to the first section after the
+    // hero; a form placed straight after the hero (/dorean-audit/) passes it to the next one.
+    introAt: Math.max(0, page.sections.findIndex((s) => !s.blocks.some((b) => b.b && /^Φόρμα: /.test(b.x)))),
+  };
 
   // FAQ entries for structured data.
   page.faqs = [];
@@ -351,6 +367,7 @@ const EXPECT = {
   company: { 'class="stat"': 'stat tiles (Η GROW σε αριθμούς)' },
   team: { 'card--person': 'person cards (Τα πρόσωπα)' },
   creators: { 'form--creators': 'the creators form (Φόρμα creators)', 'class="steps"': 'the step timeline (Πώς δουλεύει)', 'class="faq"': 'the FAQ accordion' },
+  audit: { 'form--audit': 'the audit form (a section with a "Φόρμα: audit" line)', 'class="steps"': 'the three steps (Πώς δουλεύει)', 'class="faq"': 'the FAQ accordion', 'class="cta"': 'the closing CTA' },
 };
 function checkLayout(page, html) {
   for (const [needle, what] of Object.entries(EXPECT[page.kind] ?? {})) {
