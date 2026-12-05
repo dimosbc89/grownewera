@@ -11,7 +11,7 @@ import * as esbuild from 'esbuild';
 import { loadContent, pagesFromBlocks } from './lib/content.mjs';
 import { parseMarkdown } from './lib/markdown.mjs';
 import { loadPosts } from './lib/posts.mjs';
-import { SITE, ARTS, SCENES } from './lib/site.mjs';
+import { SITE, ARTS, SCENES, EN_TWINS } from './lib/site.mjs';
 import { esc, fmt, flow, section, bgnum } from './lib/render.mjs';
 import { skipLink, header, hero, marquee, ctaBand, footer, cookieBanner, form, creatorsForm, auditForm, notFound, preloader } from './lib/layout.mjs';
 
@@ -148,11 +148,14 @@ function doc(page, main, shared, assets) {
   // The hero scene's module graph, preloaded by three/index.js on the `high` tier.
   const scene = page.url == null ? 'blocks' : SCENES[page.url];
   const glPreload = scene ? assets.gl[scene] : null;
-  // The home page (the international site's home) and posts translated from it have an English
-  // equivalent; the other pages list the Greek self-reference alone.
+  // The home page (the international site's home), posts translated from it and the pages in
+  // EN_TWINS have an English equivalent; the other pages list the Greek self-reference alone.
+  // An EN_TWINS pair also names the English page as x-default, as the English page does.
   const alternates = [`<link rel="alternate" hreflang="el" href="${canonical}">`];
-  const en = page.url === '/' ? `${SITE.internationalSite}/` : page.post?.source;
+  const twin = EN_TWINS[page.url];
+  const en = page.url === '/' ? `${SITE.internationalSite}/` : twin ?? page.post?.source;
   if (en) alternates.push(`<link rel="alternate" hreflang="en" href="${esc(en)}">`);
+  if (twin) alternates.push(`<link rel="alternate" hreflang="x-default" href="${esc(twin)}">`);
   const ogImage = page.post?.cover ? `${SITE.domain}${page.post.cover}` : `${SITE.domain}/og.png`;
   return `<!doctype html>
 <html lang="el" class="no-js${SITE.showDrafts ? ' show-drafts' : ''}">
